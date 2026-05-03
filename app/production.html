@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="header">
+  <span class="menu-btn" onclick="toggleMenu()">☰</span>
+  Agribusiness Dashboard
+</div>
+
+<div id="sidebar" class="sidebar">
+  <a href="index.html">Dashboard</a>
+  <a href="sales.html">Sales</a>
+  <a href="expenses.html">Expenses</a>
+  <a href="resource.html">Resource</a>
+  <a href="production.html">Production</a>
+</div>
+
+<div class="container">
+  <input id="feed" placeholder="Feed Used">
+  <input id="mortality" placeholder="Mortality">
+
+  <button onclick="saveProduction()">Save</button>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+
+<script>
+function saveProduction() {
+  let s = getState();
+
+  s.production.broilers.feedUsed += parseFloat(feed.value);
+  s.production.broilers.mortality += parseFloat(mortality.value);
+
+  saveState(s);
+  alert("Saved");
+}
+</script>
+</body>
+</html>

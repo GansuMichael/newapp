@@ -1,0 +1,29 @@
+body {
+  margin: 0; font-family: Arial; background: #f4f6f8;
+}
+
+header {
+  padding: 15px; text-align: center; color: white; background: #1b5e20;
+}
+
+.container {
+  padding: 20px;
+}
+
+.card {
+  padding: 15px; border-radius: 10px; margin: 10px 0; background: white;
+}
+
+input,
+select,
+button {
+  width: 100%; padding: 10px; margin: 5px 0;
+}
+
+button {
+  border: none; color: white; background: #2e7d32;
+}
+
+.grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+}

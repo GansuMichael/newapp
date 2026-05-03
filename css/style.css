@@ -1,0 +1,70 @@
+body {
+  margin: 0; font-family: "Segoe UI", sans-serif; background: #f5f7fa;
+}
+
+/* HEADER */
+
+.header {
+  display: flex; align-items: center; height: 60px; padding: 0 15px; color: white; background: #1b5e20;
+}
+
+/* HAMBURGER */
+
+.menu-btn {
+  margin-right: 15px; font-size: 22px; cursor: pointer;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  position: fixed; top: 0; left: -250px; width: 250px; height: 100%; padding-top: 60px; color: white; background: #263238; transition: 0.3s;
+}
+
+.sidebar a {
+  display: block; padding: 15px; text-decoration: none; color: white;
+}
+
+.sidebar a:hover {
+  background: #37474f;
+}
+
+.sidebar.active {
+  left: 0;
+}
+
+/* CONTENT */
+
+.main {
+  padding: 20px;
+}
+
+/* CARDS */
+
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 15px;
+}
+
+.card {
+  padding: 15px; border-radius: 10px; background: white;
+}
+
+/* TABLE */
+
+table {
+  width: 100%; border-collapse: collapse; background: white;
+}
+
+th,
+td {
+  padding: 10px; border-bottom: 1px solid #ddd;
+}
+
+th {
+  color: white; background: #1b5e20;
+}
+
+/* BUTTON */
+
+button {
+  padding: 10px; border: none; color: white; background: #2e7d32;
+}

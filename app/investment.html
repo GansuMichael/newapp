@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="header">
+  <span class="menu-btn" onclick="toggleMenu()">☰</span>
+  Agribusiness Dashboard
+</div>
+
+<div id="sidebar" class="sidebar">
+  <a href="index.html">Dashboard</a>
+  <a href="sales.html">Sales</a>
+  <a href="expenses.html">Expenses</a>
+  <a href="resource.html">Resource</a>
+  <a href="production.html">Production</a>
+</div>
+
+<div class="container">
+  <input id="amount" placeholder="Amount">
+  <button onclick="saveInvestment()">Save</button>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+
+<script>
+function saveInvestment() {
+  const amount = parseFloat(document.getElementById("amount").value);
+  recordInvestment(amount);
+  alert("Saved");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background: #f5f7fa;
+}
+
+/* HEADER */
+.header {
+  height: 60px;
+  background: #1b5e20;
+  color: white;
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+}
+
+/* HAMBURGER */
+.menu-btn {
+  font-size: 22px;
+  cursor: pointer;
+  margin-right: 15px;
+}
+
+/* SIDEBAR */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: -250px;
+  width: 250px;
+  height: 100%;
+  background: #263238;
+  color: white;
+  transition: 0.3s;
+  padding-top: 60px;
+}
+
+.sidebar a {
+  display: block;
+  padding: 15px;
+  color: white;
+  text-decoration: none;
+}
+
+.sidebar a:hover {
+  background: #37474f;
+}
+
+.sidebar.active {
+  left: 0;
+}
+
+/* CONTENT */
+.main {
+  padding: 20px;
+}
+
+/* CARDS */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+  gap: 15px;
+}
+
+.card {
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+/* TABLE */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+th {
+  background: #1b5e20;
+  color: white;
+}
+
+/* BUTTON */
+button {
+  background: #2e7d32;
+  color: white;
+  border: none;
+  padding: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="menu-btn" onclick="toggleMenu()">☰</span>
+  Agribusiness Dashboard
+</div>
+
+<div id="sidebar" class="sidebar">
+  <a href="index.html">Dashboard</a>
+  <a href="sales.html">Sales</a>
+  <a href="expenses.html">Expenses</a>
+  <a href="resource.html">Resource</a>
+  <a href="production.html">Production</a>
+</div>
+
+<div class="main">
+
+<div class="grid">
+  <div class="card">Production: <span id="prod"></span></div>
+  <div class="card">Profit: <span id="profit"></span></div>
+  <div class="card">Expenses: <span id="exp"></span></div>
+  <div class="card">Receivable: <span id="rec"></span></div>
+  <div class="card">Total Cash: <span id="totalCash"></span></div>
+</div>
+
+<canvas id="financeChart"></canvas>
+
+<canvas id="productionChart"></canvas>
+
+</div>
+
+
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+
+<script>
+
+function loadDashboard() {
+  const s = getState();
+
+  const wallets = s.finance.wallets;
+  const totalCash = Object.values(wallets).reduce((a,b)=>a+b,0);
+
+  document.getElementById("prod").innerText = s.finance.wallets.production;
+  document.getElementById("profit").innerText = s.finance.totals.profit;
+  document.getElementById("exp").innerText = s.finance.totals.expenses;
+  document.getElementById("rec").innerText = s.finance.totals.receivables;
+  document.getElementById("totalCash").innerText = totalCash;
+
+  const ctx = document.getElementById("financeChart");
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Sales", "Expenses", "Profit"],
+      datasets: [{
+        data: [
+          s.finance.totals.sales,
+          s.finance.totals.expenses,
+          s.finance.totals.profit
+        ]
+      }]
+    }
+  });
+}
+
+loadDashboard();
+
+function loadAnalytics() {
+  const s = getState();
+
+  new Chart(document.getElementById("productionChart"), {
+    type: "line",
+    data: {
+      labels: ["Broilers", "Layers"],
+      datasets: [{
+        data: [
+          s.production.broilers.feedUsed,
+          s.production.layers.eggs
+        ]
+      }]
+    }
+  });
+}
+
+loadAnalytics();
+
+</script>
+
+</body>
+</html>

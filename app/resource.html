@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="header">
+  <span class="menu-btn" onclick="toggleMenu()">☰</span>
+  Agribusiness Dashboard
+</div>
+
+<div id="sidebar" class="sidebar">
+  <a href="index.html">Dashboard</a>
+  <a href="sales.html">Sales</a>
+  <a href="expenses.html">Expenses</a>
+  <a href="resource.html">Resource</a>
+  <a href="production.html">Production</a>
+</div>
+
+
+<div class="container">
+<div class="main">
+<input id="item" placeholder="Item">
+<input id="budget" placeholder="Budget">
+<input id="actual" placeholder="Actual">
+
+<select id="type">
+  <option value="cash">Cash</option>
+  <option value="credit">Credit</option>
+</select>
+
+<button onclick="saveResource()">Save</button>
+
+
+
+
+<table>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Item</th>
+      <th>Budget</th>
+      <th>Actual</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+
+  <tbody id="resourceTable"></tbody>
+
+  <tfoot>
+    <tr>
+      <td colspan="2">TOTAL</td>
+      <td id="totalBudget"></td>
+      <td id="totalActual"></td>
+      <td></td>
+    </tr>
+  </tfoot>
+</table>
+
+</div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+
+<script>
+function saveResource() {
+  recordResource(
+    document.getElementById("item").value,
+    parseFloat(document.getElementById("budget").value),
+    parseFloat(document.getElementById("actual").value),
+    document.getElementById("type").value
+  );
+
+  alert("Saved");
+  loadResourceTable();
+}
+
+function loadResourceTable() {
+  const s = getState();
+
+  let html = "";
+  let totalBudget = 0;
+  let totalActual = 0;
+
+  s.resourcePlanning.forEach(r => {
+    totalBudget += r.budget;
+    totalActual += r.actual;
+
+    html += `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.item}</td>
+        <td>${r.budget}</td>
+        <td>${r.actual}</td>
+        <td>${r.status}</td>
+      </tr>
+    `;
+  });
+
+  document.getElementById("resourceTable").innerHTML = html;
+  document.getElementById("totalBudget").innerText = totalBudget;
+  document.getElementById("totalActual").innerText = totalActual;
+}
+
+loadResourceTable();
+</script>
+</body>
+</html>
