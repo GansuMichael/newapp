@@ -1,0 +1,1472 @@
+sales: [],
+expenses: [],
+investments: [],
+productionLogs: []
+
+function recordSale(amount, type) {
+  const s = getState();
+
+  s.finance.totals.sales += amount;
+
+  s.sales.push({
+    date: new Date().toLocaleDateString(),
+    amount,
+    type
+  });
+
+  if (type === "cash") {
+    s.finance.wallets.production += amount;
+  } else {
+    s.finance.totals.receivables += amount;
+  }
+
+  updateProfit(s);
+  saveState(s);
+}
+
+function recordExpense(amount) {
+  const s = getState();
+
+  s.expenses.push({
+    date: new Date().toLocaleDateString(),
+    amount
+  });
+
+  s.finance.totals.expenses += amount;
+  s.finance.wallets.production -= amount;
+
+  updateProfit(s);
+  saveState(s);
+}
+
+function recordInvestment(amount) {
+  const s = getState();
+
+  s.investments.push({
+    date: new Date().toLocaleDateString(),
+    amount
+  });
+
+  s.finance.totals.investment += amount;
+
+  s.finance.wallets.production += amount * 0.6;
+  s.finance.wallets.emergency += amount * 0.2;
+  s.finance.wallets.buffer += amount * 0.2;
+
+  saveState(s);
+}
+
+function recordProduction(type, data) {
+  const s = getState();
+
+  s.productionLogs.push({
+    date: new Date().toLocaleDateString(),
+    type,
+    ...data
+  });
+
+  if (type === "broiler") {
+    s.production.broilers.feedUsed += data.feed;
+    s.production.broilers.mortality += data.mortality;
+  }
+
+  if (type === "layer") {
+    s.production.layers.eggs += data.eggs;
+    s.production.layers.mortality += data.mortality;
+  }
+
+  saveState(s);
+}
+
+
+<div class="main">
+
+<h3>Sales Records</h3>
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Amount</th>
+<th>Type</th>
+</tr>
+</thead>
+
+<tbody id="salesTable"></tbody>
+
+<tfoot>
+<tr>
+<td>Total</td>
+<td id="salesTotal"></td>
+<td></td>
+</tr>
+</tfoot>
+</table>
+
+</div>
+
+
+function loadSalesTable() {
+  const s = getState();
+
+  let html = "";
+  let total = 0;
+
+  s.sales.forEach(r => {
+    total += r.amount;
+
+    html += `
+    <tr>
+      <td>${r.date}</td>
+      <td>${r.amount}</td>
+      <td>${r.type}</td>
+    </tr>`;
+  });
+
+  document.getElementById("salesTable").innerHTML = html;
+  document.getElementById("salesTotal").innerText = total;
+}
+
+loadSalesTable();
+
+<h3>Expenses</h3>
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Amount</th>
+</tr>
+</thead>
+
+<tbody id="expTable"></tbody>
+
+<tfoot>
+<tr>
+<td>Total</td>
+<td id="expTotal"></td>
+</tr>
+</tfoot>
+</table>S
+
+function loadExpenses() {
+  const s = getState();
+
+  let total = 0, html = "";
+
+  s.expenses.forEach(e => {
+    total += e.amount;
+
+    html += `
+    <tr>
+      <td>${e.date}</td>
+      <td>${e.amount}</td>
+    </tr>`;
+  });
+
+  expTable.innerHTML = html;
+  expTotal.innerText = total;
+}
+
+loadExpenses();
+
+
+<h3>Investments</h3>
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Amount</th>
+</tr>
+</thead>
+
+<tbody id="invTable"></tbody>
+
+<tfoot>
+<tr>
+<td>Total</td>
+<td id="invTotal"></td>
+</tr>
+</tfoot>
+</table>
+
+
+function loadInvestments() {
+  const s = getState();
+
+  let total = 0, html = "";
+
+  s.investments.forEach(i => {
+    total += i.amount;
+
+    html += `
+    <tr>
+      <td>${i.date}</td>
+      <td>${i.amount}</td>
+    </tr>`;
+  });
+
+  invTable.innerHTML = html;
+  invTotal.innerText = total;
+}
+
+loadInvestments();
+
+
+<h3>Production Records</h3>
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Feed</th>
+<th>Eggs</th>
+<th>Mortality</th>
+</tr>
+</thead>
+
+<tbody id="prodTable"></tbody>
+</table>
+
+
+function loadProduction() {
+  const s = getState();
+
+  let html = "";
+
+  s.productionLogs.forEach(p => {
+    html += `
+    <tr>
+      <td>${p.date}</td>
+      <td>${p.type}</td>
+      <td>${p.feed || "-"}</td>
+      <td>${p.eggs || "-"}</td>
+      <td>${p.mortality}</td>
+    </tr>`;
+  });
+
+  prodTable.innerHTML = html;
+}
+
+loadProduction();
+
+
+<div class="card">
+  <label>From:</label>
+  <input type="date" id="fromDate">
+
+  <label>To:</label>
+  <input type="date" id="toDate">
+
+  <button onclick="applyFilter()">Apply</button>
+</div>
+
+
+function loadSalesTable() {
+  const s = getState();
+
+  const filtered = getFilteredData(s.sales);
+
+  let total = 0, html = "";
+
+  filtered.forEach(r => {
+    total += r.amount;
+
+    html += `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.amount}</td>
+        <td>${r.type}</td>
+      </tr>`;
+  });
+
+  salesTable.innerHTML = html;
+  salesTotal.innerText = total;
+}
+
+function applyFilter() {
+  loadSalesTable();
+}
+
+
+
+function calculateFCR(filteredProduction) {
+  let feed = 0;
+  let weight = 0;
+
+  filteredProduction.forEach(p => {
+    if (p.feed) feed += p.feed;
+    if (p.weight) weight += p.weight;
+  });
+
+  return weight > 0 ? (feed / weight).toFixed(2) : 0;
+}
+
+
+
+function eggPercent(filteredProduction, totalBirds) {
+  let eggs = 0;
+
+  filteredProduction.forEach(p => {
+    if (p.eggs) eggs += p.eggs;
+  });
+
+  return totalBirds > 0 ? ((eggs / totalBirds) * 100).toFixed(2) : 0;
+}
+
+
+function breakEven(totalCost, pricePerBird) {
+  return pricePerBird > 0 ? (totalCost / pricePerBird).toFixed(2) : 0;
+}
+
+
+function loadTrendChart() {
+  const s = getState();
+
+  const labels = s.sales.map(s => s.date);
+  const data = s.sales.map(s => s.amount);
+
+  new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [{ data: data }]
+    }
+  });
+}
+
+
+<div class="grid">
+
+  <div class="card">FCR: <span id="fcr"></span></div>
+  <div class="card">Egg %: <span id="eggP"></span></div>
+  <div class="card">Break-even: <span id="be"></span></div>
+
+</div>
+
+<canvas id="trendChart"></canvas>
+
+function loadAnalytics() {
+  const s = getState();
+
+  const prod = getFilteredData(s.productionLogs);
+
+  document.getElementById("fcr").innerText = calculateFCR(prod);
+  document.getElementById("eggP").innerText = eggPercent(prod, 100); // replace with real birds
+  document.getElementById("be").innerText =
+    breakEven(s.finance.totals.expenses, 5000); // selling price
+
+  loadTrendChart();
+}
+
+
+function printReport() {
+  window.print();
+}
+
+
+function exportCSV(data, filename) {
+  let csv = "";
+
+  data.forEach(row => {
+    csv += Object.values(row).join(",") + "\n";
+  });
+
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = window.URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+}
+
+
+<button onclick="exportCSV(getState().sales, 'sales.csv')">
+Export Sales
+</button>
+
+function exportFilteredSales() {
+  const s = getState();
+  const filtered = getFilteredData(s.sales);
+
+  exportCSV(filtered, "filtered_sales.csv");
+}
+
+
+<div class="main">
+
+<h3>Record Sale</h3>
+
+<input id="qty" type="number" placeholder="Quantity">
+<input id="price" type="number" placeholder="Price per unit">
+
+<select id="type">
+  <option value="cash">Cash</option>
+  <option value="credit">Credit</option>
+</select>
+
+<button onclick="submitSale()">Save</button>
+
+</div>
+
+function recordSale(qty, price, type) {
+  const s = getState();
+
+  const amount = qty * price;
+
+  s.finance.totals.sales += amount;
+
+  s.sales.push({
+    date: new Date().toLocaleDateString(),
+    qty,
+    price,
+    amount,
+    type
+  });
+
+  if (type === "cash") {
+    s.finance.wallets.production += amount;
+  } else {
+    s.finance.totals.receivables += amount;
+  }
+
+  updateProfit(s);
+  saveState(s);
+}
+
+
+function submitSale() {
+  const qty = parseFloat(document.getElementById("qty").value);
+  const price = parseFloat(document.getElementById("price").value);
+  const type = document.getElementById("type").value;
+
+  recordSale(qty, price, type);
+
+  alert("Sale recorded");
+}
+
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Qty</th>
+<th>Price</th>
+<th>Total</th>
+<th>Type</th>
+</tr>
+</thead>
+
+<tbody id="salesTable"></tbody>
+
+<tfoot>
+<tr>
+<td colspan="3">TOTAL</td>
+<td id="salesTotal"></td>
+<td></td>
+</tr>
+</tfoot>
+</table>
+
+
+
+function loadSalesTable() {
+  const s = getState();
+
+  let total = 0, html = "";
+
+  s.sales.forEach(r => {
+    total += r.amount;
+
+    html += `
+    <tr>
+      <td>${r.date}</td>
+      <td>${r.qty}</td>
+      <td>${r.price}</td>
+      <td>${r.amount}</td>
+      <td>${r.type}</td>
+    </tr>`;
+  });
+
+  salesTable.innerHTML = html;
+  salesTotal.innerText = total;
+}
+
+
+
+function breakEvenPrice() {
+  const s = getState();
+
+  const totalCost = s.finance.totals.expenses;
+
+  let totalQty = 0;
+  s.sales.forEach(r => totalQty += r.qty);
+
+  return totalQty > 0 ? (totalCost / totalQty).toFixed(2) : 0;
+}
+
+
+
+function profitPerUnit() {
+  const s = getState();
+
+  let totalQty = 0;
+  s.sales.forEach(r => totalQty += r.qty);
+
+  const profit = s.finance.totals.profit;
+
+  return totalQty > 0 ? (profit / totalQty).toFixed(2) : 0;
+}
+
+
+function createBatch(id, type, birds) {
+  const s = getState();
+
+  s.batches.push({
+    id,
+    type,
+    startDate: new Date().toLocaleDateString(),
+    birds,
+    costs: { feed: 0, medication: 0, labor: 0, other: 0 },
+    production: { eggs: 0, soldBirds: 0, mortality: 0 },
+    revenue: 0
+  });
+
+  saveState(s);
+}
+
+
+function addBatchCost(batchId, category, amount) {
+  const s = getState();
+
+  const batch = s.batches.find(b => b.id === batchId);
+  if (!batch) return;
+
+  batch.costs[category] += amount;
+
+  // Also update global expense
+  s.finance.totals.expenses += amount;
+
+  saveState(s);
+}
+
+function recordBatchProduction(batchId, data) {
+  const s = getState();
+
+  const batch = s.batches.find(b => b.id === batchId);
+
+  if (!batch) return;
+
+  if (batch.type === "broiler") {
+    batch.production.soldBirds += data.soldBirds || 0;
+  }
+
+  if (batch.type === "layer") {
+    batch.production.eggs += data.eggs || 0;
+  }
+
+  batch.production.mortality += data.mortality || 0;
+
+  saveState(s);
+}
+
+
+
+function recordBatchSale(batchId, qty, price) {
+  const s = getState();
+
+  const batch = s.batches.find(b => b.id === batchId);
+  if (!batch) return;
+
+  const amount = qty * price;
+
+  batch.revenue += amount;
+
+  // Also global sales
+  s.finance.totals.sales += amount;
+
+  saveState(s);
+}
+
+
+function totalBatchCost(batch) {
+  return Object.values(batch.costs).reduce((a,b)=>a+b,0);
+}
+
+
+
+function costPerBird(batch) {
+  return batch.birds > 0
+    ? (totalBatchCost(batch) / batch.birds).toFixed(2)
+    : 0;
+}
+
+
+function costPerEgg(batch) {
+  return batch.production.eggs > 0
+    ? (totalBatchCost(batch) / batch.production.eggs).toFixed(2)
+    : 0;
+}
+
+
+function batchProfit(batch) {
+  return batch.revenue - totalBatchCost(batch);
+}
+
+
+function profitPerBird(batch) {
+  return batch.production.soldBirds > 0
+    ? (batchProfit(batch) / batch.production.soldBirds).toFixed(2)
+    : 0;
+}
+
+
+<div class="main">
+
+<h3>Flock Performance</h3>
+
+<table>
+<thead>
+<tr>
+<th>Batch</th>
+<th>Birds</th>
+<th>Total Cost</th>
+<th>Revenue</th>
+<th>Profit</th>
+<th>Cost/Bird</th>
+<th>Profit/Bird</th>
+</tr>
+</thead>
+
+<tbody id="batchTable"></tbody>
+
+</table>
+
+</div>
+
+
+function loadBatchDashboard() {
+  const s = getState();
+
+  let html = "";
+
+  s.batches.forEach(b => {
+
+    html += `
+    <tr>
+      <td>${b.id}</td>
+      <td>${b.birds}</td>
+      <td>${totalBatchCost(b)}</td>
+      <td>${b.revenue}</td>
+      <td>${batchProfit(b)}</td>
+      <td>${costPerBird(b)}</td>
+      <td>${profitPerBird(b)}</td>
+    </tr>
+    `;
+  });
+
+  document.getElementById("batchTable").innerHTML = html;
+}
+
+loadBatchDashboard();
+
+
+const appState = {
+  finance: {
+    wallets: { ... },
+    totals: { ... }
+  },
+
+  sales: [],
+  expenses: [],
+  investments: [],
+  resourcePlanning: [],
+  productionLogs: [],
+  batches: []
+};
+
+
+s.sales.push({
+  date: new Date().toISOString(),
+  qty,
+  price,
+  amount,
+  type
+});
+
+
+s.expenses.push({
+  date: new Date().toISOString(),
+  amount
+});
+
+
+s.investments.push({
+  date: new Date().toISOString(),
+  amount
+});
+
+
+s.resourcePlanning.push({
+  date: new Date().toISOString(),
+  item,
+  budget,
+  actual,
+  status: actual <= budget ? "OK" : "EXCEEDED"
+});
+
+
+s.productionLogs.push({
+  date: new Date().toISOString(),
+  type,
+  feed,
+  eggs,
+  mortality
+});
+
+function createBatch(id, type, birds) {
+  const s = getState();
+
+  s.batches.push({
+    id,
+    type,
+    startDate: new Date().toISOString(),
+    birds,
+
+    costs: [],
+    production: [],
+    sales: []
+  });
+
+  saveState(s);
+}
+
+
+batch.costs.push({
+  date: new Date().toISOString(),
+  category,
+  amount
+});
+
+
+batch.production.push({
+  date: new Date().toISOString(),
+  eggs,
+  feed,
+  mortality
+});
+
+
+batch.sales.push({
+  date: new Date().toISOString(),
+  qty,
+  price,
+  amount
+});
+
+
+function getFilteredData(data) {
+  const from = new Date(document.getElementById("fromDate").value);
+  const to = new Date(document.getElementById("toDate").value);
+
+  return data.filter(item => {
+    const d = new Date(item.date);
+    return (!isNaN(from) ? d >= from : true) &&
+           (!isNaN(to) ? d <= to : true);
+  });
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toISOString().split("T")[0]; // YYYY-MM-DD
+}
+
+
+
+function groupByDay(data, field) {
+  const result = {};
+
+  data.forEach(item => {
+    const key = formatDate(item.date);
+
+    if (!result[key]) result[key] = 0;
+
+    result[key] += item[field] || 0;
+  });
+
+  return result;
+}
+
+
+function groupByMonth(data, field) {
+  const result = {};
+
+  data.forEach(item => {
+    const d = new Date(item.date);
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+
+    if (!result[key]) result[key] = 0;
+
+    result[key] += item[field] || 0;
+  });
+
+  return result;
+}
+
+function getWeek(date) {
+  const d = new Date(date);
+  const oneJan = new Date(d.getFullYear(), 0, 1);
+  return Math.ceil(((d - oneJan) / 86400000 + oneJan.getDay() + 1) / 7);
+}
+
+function groupByWeek(data, field) {
+  const result = {};
+
+  data.forEach(item => {
+    const week = getWeek(item.date);
+    const year = new Date(item.date).getFullYear();
+    const key = `${year}-W${week}`;
+
+    if (!result[key]) result[key] = 0;
+
+    result[key] += item[field] || 0;
+  });
+
+  return result;
+}
+
+
+function buildAnalytics(type = "daily") {
+  const s = getState();
+
+  let sales, expenses;
+
+  if (type === "daily") {
+    sales = groupByDay(s.sales, "amount");
+    expenses = groupByDay(s.expenses, "amount");
+  }
+
+  if (type === "weekly") {
+    sales = groupByWeek(s.sales, "amount");
+    expenses = groupByWeek(s.expenses, "amount");
+  }
+
+  if (type === "monthly") {
+    sales = groupByMonth(s.sales, "amount");
+    expenses = groupByMonth(s.expenses, "amount");
+  }
+
+  const labels = Object.keys(sales);
+
+  const profit = labels.map(l => (sales[l] || 0) - (expenses[l] || 0));
+
+  return {
+    labels,
+    sales: labels.map(l => sales[l] || 0),
+    expenses: labels.map(l => expenses[l] || 0),
+    profit
+  };
+}
+
+
+<div class="card">
+  <select id="timeView" onchange="loadAnalytics()">
+    <option value="daily">Daily</option>
+    <option value="weekly">Weekly</option>
+    <option value="monthly">Monthly</option>
+  </select>
+</div>
+
+<canvas id="analyticsChart"></canvas>
+
+
+let chart;
+
+function loadAnalytics() {
+  const type = document.getElementById("timeView").value;
+
+  const data = buildAnalytics(type);
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("analyticsChart"), {
+    type: "line",
+    data: {
+      labels: data.labels,
+      datasets: [
+        { label: "Sales", data: data.sales },
+        { label: "Expenses", data: data.expenses },
+        { label: "Profit", data: data.profit }
+      ]
+    }
+  });
+}
+
+loadAnalytics();
+
+
+function feedTrend(type="daily") {
+  const s = getState();
+
+  if (type === "daily")
+    return groupByDay(s.productionLogs, "feed");
+
+  if (type === "weekly")
+    return groupByWeek(s.productionLogs, "feed");
+
+  if (type === "monthly")
+    return groupByMonth(s.productionLogs, "feed");
+}
+
+
+function eggTrend(type="daily") {
+  const s = getState();
+
+  if (type === "daily")
+    return groupByDay(s.productionLogs, "eggs");
+
+  if (type === "weekly")
+    return groupByWeek(s.productionLogs, "eggs");
+
+  if (type === "monthly")
+    return groupByMonth(s.productionLogs, "eggs");
+}
+
+
+function loadKPIs() {
+  const s = getState();
+
+  const today = formatDate(new Date());
+
+  const todaySales = s.sales
+    .filter(x => formatDate(x.date) === today)
+    .reduce((a,b)=>a+b.amount,0);
+
+  document.getElementById("todaySales").innerText = todaySales;
+}
+
+
+<div class="card">
+
+  <div class="card-header">
+    <h3>Production Analytics</h3>
+
+    <select id="prodTimeView" onchange="loadProductionAnalytics()">
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option>
+    </select>
+  </div>
+
+  <div class="kpi-grid">
+
+    <div class="kpi">
+      <p>Feed Used</p>
+      <h2 id="totalFeed">0</h2>
+    </div>
+
+    <div class="kpi">
+      <p>Egg Production</p>
+      <h2 id="totalEggs">0</h2>
+    </div>
+
+    <div class="kpi">
+      <p>Mortality</p>
+      <h2 id="totalMortality">0</h2>
+    </div>
+
+  </div>
+
+  <canvas id="productionChart"></canvas>
+
+</div>
+
+
+.card {
+  background: #fff;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.kpi {
+  background: #f5f7fa;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.kpi h2 {
+  margin: 5px 0;
+}
+
+
+let prodChart;
+
+function loadProductionAnalytics() {
+  const type = document.getElementById("prodTimeView").value;
+
+  const s = getState();
+
+  let feedData, eggData, mortalityData;
+
+  if (type === "daily") {
+    feedData = groupByDay(s.productionLogs, "feed");
+    eggData = groupByDay(s.productionLogs, "eggs");
+    mortalityData = groupByDay(s.productionLogs, "mortality");
+  }
+
+  if (type === "weekly") {
+    feedData = groupByWeek(s.productionLogs, "feed");
+    eggData = groupByWeek(s.productionLogs, "eggs");
+    mortalityData = groupByWeek(s.productionLogs, "mortality");
+  }
+
+  if (type === "monthly") {
+    feedData = groupByMonth(s.productionLogs, "feed");
+    eggData = groupByMonth(s.productionLogs, "eggs");
+    mortalityData = groupByMonth(s.productionLogs, "mortality");
+  }
+
+  const labels = Object.keys(feedData);
+
+  // KPI totals
+  document.getElementById("totalFeed").innerText =
+    Object.values(feedData).reduce((a,b)=>a+b,0);
+
+  document.getElementById("totalEggs").innerText =
+    Object.values(eggData).reduce((a,b)=>a+b,0);
+
+  document.getElementById("totalMortality").innerText =
+    Object.values(mortalityData).reduce((a,b)=>a+b,0);
+
+  // Chart
+  if (prodChart) prodChart.destroy();
+
+  prodChart = new Chart(document.getElementById("productionChart"), {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [
+        { label: "Feed", data: labels.map(l => feedData[l] || 0) },
+        { label: "Eggs", data: labels.map(l => eggData[l] || 0) },
+        { label: "Mortality", data: labels.map(l => mortalityData[l] || 0) }
+      ]
+    }
+  });
+}
+
+loadProductionAnalytics();
+
+<select id="farmType" onchange="loadProductionAnalytics()">
+  <option value="all">All</option>
+  <option value="broiler">Broiler</option>
+  <option value="layer">Layer</option>
+</select>
+
+
+
+<div class="card">
+
+  <div class="card-header">
+    <h3>Production Intelligence</h3>
+
+    <div>
+      <select id="farmType" onchange="loadProductionAnalytics()">
+        <option value="all">All</option>
+        <option value="broiler">Broiler</option>
+        <option value="layer">Layer</option>
+      </select>
+
+      <select id="prodTimeView" onchange="loadProductionAnalytics()">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+
+    <div class="kpi">
+      <p>FCR</p>
+      <h2 id="fcr">0</h2>
+    </div>
+
+    <div class="kpi">
+      <p>Hen-Day %</p>
+      <h2 id="henDay">0</h2>
+    </div>
+
+    <div class="kpi">
+      <p>Mortality %</p>
+      <h2 id="mortalityRate">0</h2>
+    </div>
+
+  </div>
+
+  <div id="alerts" class="alerts"></div>
+
+  <canvas id="productionChart"></canvas>
+
+</div>
+
+function calculateFCR(data) {
+  let feed = 0;
+  let weight = 0;
+
+  data.forEach(d => {
+    feed += d.feed || 0;
+    weight += d.weight || 0; // ensure you store weight
+  });
+
+  return weight > 0 ? (feed / weight).toFixed(2) : 0;
+}
+
+
+function henDayPercent(data, birds) {
+  let eggs = 0;
+
+  data.forEach(d => {
+    eggs += d.eggs || 0;
+  });
+
+  return birds > 0 ? ((eggs / birds) * 100).toFixed(2) : 0;
+}
+
+function mortalityRate(data, birds) {
+  let deaths = 0;
+
+  data.forEach(d => {
+    deaths += d.mortality || 0;
+  });
+
+  return birds > 0 ? ((deaths / birds) * 100).toFixed(2) : 0;
+}
+
+
+function generateAlerts(fcr, henDay, mortality) {
+  let alerts = [];
+
+  if (fcr > 2) alerts.push("⚠️ High FCR - feed inefficiency");
+
+  if (henDay < 70) alerts.push("⚠️ Low egg production");
+
+  if (mortality > 5) alerts.push("⚠️ High mortality rate");
+
+  if (alerts.length === 0) {
+    alerts.push("✅ Farm performing well");
+  }
+
+  return alerts;
+}
+
+
+function loadProductionAnalytics() {
+  const s = getState();
+
+  const type = document.getElementById("prodTimeView").value;
+  const farmType = document.getElementById("farmType").value;
+
+  let data = s.productionLogs;
+
+  // filter farm type
+  if (farmType !== "all") {
+    data = data.filter(d => d.type === farmType);
+  }
+
+  // calculate KPIs
+  const fcr = calculateFCR(data);
+  const henDay = henDayPercent(data, 100); // replace with real birds
+  const mortality = mortalityRate(data, 100);
+
+  document.getElementById("fcr").innerText = fcr;
+  document.getElementById("henDay").innerText = henDay + "%";
+  document.getElementById("mortalityRate").innerText = mortality + "%";
+
+  // alerts
+  const alerts = generateAlerts(fcr, henDay, mortality);
+
+  document.getElementById("alerts").innerHTML =
+    alerts.map(a => `<p>${a}</p>`).join("");
+}
+
+.alerts {
+  margin: 10px 0;
+  padding: 10px;
+  background: #fff3cd;
+  border-radius: 8px;
+}
+
+
+batch = {
+  id: "BATCH001",
+  type: "broiler",
+  initialBirds: 1000,
+
+  logs: [
+    {
+      date: "2026-04-01",
+      feed: 50,
+      mortality: 5,
+      avgWeight: 0.2
+    }
+  ],
+
+  sales: []
+}
+
+function recordBatchLog(batchId, feed, mortality, avgWeight) {
+  const s = getState();
+
+  const batch = s.batches.find(b => b.id === batchId);
+  if (!batch) return;
+
+  batch.logs.push({
+    date: new Date().toISOString(),
+    feed,
+    mortality,
+    avgWeight
+  });
+
+  saveState(s);
+}
+
+
+function getCurrentBirds(batch) {
+  let birds = batch.initialBirds;
+
+  batch.logs.forEach(log => {
+    birds -= log.mortality || 0;
+  });
+
+  return birds;
+}
+
+
+function totalWeightGain(batch) {
+  let gain = 0;
+
+  for (let i = 1; i < batch.logs.length; i++) {
+    const prev = batch.logs[i - 1];
+    const curr = batch.logs[i];
+
+    const birds = getBirdsAtIndex(batch, i);
+
+    const weightDiff = (curr.avgWeight || 0) - (prev.avgWeight || 0);
+
+    gain += weightDiff * birds;
+  }
+
+  return gain;
+}
+
+
+
+function getBirdsAtIndex(batch, index) {
+  let birds = batch.initialBirds;
+
+  for (let i = 0; i <= index; i++) {
+    birds -= batch.logs[i].mortality || 0;
+  }
+
+  return birds;
+}
+
+
+function realFCR(batch) {
+  const totalFeed = batch.logs.reduce((a, b) => a + (b.feed || 0), 0);
+  const weightGain = totalWeightGain(batch);
+
+  return weightGain > 0 ? (totalFeed / weightGain).toFixed(2) : 0;
+}
+
+
+function realHenDay(batch) {
+  let eggs = 0;
+  let birdDays = 0;
+
+  batch.logs.forEach((log, i) => {
+    const birds = getBirdsAtIndex(batch, i);
+
+    eggs += log.eggs || 0;
+    birdDays += birds;
+  });
+
+  return birdDays > 0
+    ? ((eggs / birdDays) * 100).toFixed(2)
+    : 0;
+}
+
+
+function realMortality(batch) {
+  const totalDeaths = batch.logs.reduce((a,b)=>a+(b.mortality||0),0);
+
+  return ((totalDeaths / batch.initialBirds) * 100).toFixed(2);
+}
+
+
+function loadBatchAnalytics(batchId) {
+  const s = getState();
+  const batch = s.batches.find(b => b.id === batchId);
+
+  const fcr = realFCR(batch);
+  const henDay = realHenDay(batch);
+  const mortality = realMortality(batch);
+
+  document.getElementById("fcr").innerText = fcr;
+  document.getElementById("henDay").innerText = henDay + "%";
+  document.getElementById("mortalityRate").innerText = mortality + "%";
+}
+
+
+function batchAlerts(batch) {
+  const fcr = realFCR(batch);
+  const mortality = realMortality(batch);
+
+  let alerts = [];
+
+  if (fcr > 1.8) alerts.push("⚠️ Poor feed efficiency");
+  if (mortality > 5) alerts.push("⚠️ High mortality risk");
+
+  if (alerts.length === 0) alerts.push("✅ Batch performing well");
+
+  return alerts;
+}
+
+batch.logs.push({
+  date: new Date().toISOString(),
+  feed: 50,        // kg
+  feedCost: 20000, // currency
+  mortality: 5,
+  avgWeight: 0.2
+});
+
+function feedCostPerKg(batch) {
+  let totalFeed = 0;
+  let totalCost = 0;
+
+  batch.logs.forEach(log => {
+    totalFeed += log.feed || 0;
+    totalCost += log.feedCost || 0;
+  });
+
+  return totalFeed > 0 ? (totalCost / totalFeed).toFixed(2) : 0;
+}
+
+
+function costPerKgGain(batch) {
+  const totalCost = batch.logs.reduce((a,b)=>a+(b.feedCost||0),0);
+
+  const weightGain = totalWeightGain(batch); // from previous step
+
+  return weightGain > 0 ? (totalCost / weightGain).toFixed(2) : 0;
+}
+
+
+function profitPerKg(batch) {
+  const revenue = batch.revenue || 0;
+  const totalCost = batch.logs.reduce((a,b)=>a+(b.feedCost||0),0);
+
+  const weightGain = totalWeightGain(batch);
+
+  const profit = revenue - totalCost;
+
+  return weightGain > 0 ? (profit / weightGain).toFixed(2) : 0;
+}
+
+
+
+function optimizeBatch(batch) {
+  const fcr = realFCR(batch);
+  const feedCost = feedCostPerKg(batch);
+  const costGain = costPerKgGain(batch);
+  const profitKg = profitPerKg(batch);
+
+  let insights = [];
+
+  // Feed efficiency
+  if (fcr > 1.8) {
+    insights.push("⚠️ Improve feed formulation or reduce wastage");
+  }
+
+  // Feed cost too high
+  if (feedCost > 500) {
+    insights.push("⚠️ Feed cost too high — consider cheaper formulation");
+  }
+
+  // Poor conversion cost
+  if (costGain > 800) {
+    insights.push("⚠️ Cost per weight gain too high — check feed quality & bird health");
+  }
+
+  // Profit warning
+  if (profitKg < 0) {
+    insights.push("🚨 You are losing money on this batch");
+  }
+
+  // Optimization suggestion
+  if (profitKg > 0 && fcr < 1.6) {
+    insights.push("✅ Excellent performance — consider scaling this model");
+  }
+
+  if (insights.length === 0) {
+    insights.push("✅ System stable — monitor trends");
+  }
+
+  return insights;
+}
+
+
+<div class="kpi-grid">
+
+  <div class="kpi">
+    <p>Feed Cost/kg</p>
+    <h2 id="feedCostKg">0</h2>
+  </div>
+
+  <div class="kpi">
+    <p>Cost/kg Gain</p>
+    <h2 id="costGain">0</h2>
+  </div>
+
+  <div class="kpi">
+    <p>Profit/kg</p>
+    <h2 id="profitKg">0</h2>
+  </div>
+
+</div>
+
+<div id="aiInsights" class="alerts"></div>
+
+
+function loadAdvancedAnalytics(batchId) {
+  const s = getState();
+  const batch = s.batches.find(b => b.id === batchId);
+
+  document.getElementById("feedCostKg").innerText = feedCostPerKg(batch);
+  document.getElementById("costGain").innerText = costPerKgGain(batch);
+  document.getElementById("profitKg").innerText = profitPerKg(batch);
+
+  const insights = optimizeBatch(batch);
+
+  document.getElementById("aiInsights").innerHTML =
+    insights.map(i => `<p>${i}</p>`).join("");
+}
+
